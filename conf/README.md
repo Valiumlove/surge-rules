@@ -43,6 +43,9 @@ https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/conf/PersonalCon
 
 Surge → 配置 → 从 URL 下载 → 粘贴上方链接
 
+自用clash配置
+https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/conf/clash.yaml
+
 > ⚠️ 配置含个人节点信息，导入后请在 `[Proxy]` 中替换为自己的订阅地址
 
 ![footer](https://capsule-render.vercel.app/api?type=waving&color=0:0f3460,50:16213e,100:1a1a2e&height=80&section=footer)
