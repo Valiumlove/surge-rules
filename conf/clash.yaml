@@ -119,7 +119,7 @@ NodeParam: &NodeParam {type: http, interval: 86400, health-check: {enable: true,
 # 锚点 - 节点订阅
 proxy-providers: 
   我的节点:
-    url: 'https://api.xn--9kqv4zdq7a.com/s/87d6bc77e78dc9dacb754c37219c7913'
+    url: '此处填写你的订阅节点'
     <<: *NodeParam
     path: './proxy_provider/Providers.yaml'
 
