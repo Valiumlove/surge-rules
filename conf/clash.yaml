@@ -1,0 +1,285 @@
+
+port: 7890
+socks-port: 7891
+mixed-port: 7892
+redir-port: 7893
+tproxy-port: 7894
+
+unified-delay: true
+geodata-mode: false
+geodata-loader: standard
+geo-auto-update: true
+geo-update-interval: 24
+tcp-concurrent: true
+find-process-mode: strict
+global-client-fingerprint: chrome
+
+allow-lan: true
+mode: rule
+log-level: info
+ipv6: false
+udp: true
+
+external-controller: 0.0.0.0:9090
+secret: 'RdehGDe61QH5m-M7'
+# external-ui: ui
+# external-ui-url: 'https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip'
+
+geox-url:
+  # geoip: 'https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/geoip.dat'
+  geosite: 'https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/geosite.dat'
+  mmdb: 'https://geodata.kelee.one/Country-Masaiki.mmdb'
+  asn: 'https://geodata.kelee.one/GeoLite2-ASN-P3TERX.mmdb'
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  force-domain:
+    - +.v2ex.com
+
+  skip-domain:
+    - '+.mijia.com'
+    - '+.io.mijia.com'
+
+tun:
+  enable: true
+  stack: mixed
+  dns-hijack:
+    - any:53
+  auto-route: true
+  auto-detect-interface: true
+
+# P2P下载端口
+listeners:
+- name: socks5-in-1
+  type: socks
+  port: 10808
+  listen: 0.0.0.0
+  udp: true
+  users:
+    - username: p2p
+      password: 'm8dBZOGYnx7UC1dw'
+  proxy: DIRECT
+
+dns:
+  enable: true
+  prefer-h3: true
+  listen: 0.0.0.0:1053
+  respect-rules: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 28.0.0.1/8
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '*.msftconnecttest.com'
+    - '*.msftncsi.com'
+    - 'localhost.ptlogin2.qq.com'
+    - 'time.*.com'
+    - 'time.*.gov'
+    - '+.ntp.org'
+    - '+.pool.ntp.org'
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+# DoH 服务器（部分机场拥有自己的 DoH 来保证节点解析）
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver-policy:
+    'geosite:cn,private':
+      - https://223.5.5.5/dns-query
+      - https://doh.pub/dns-query
+    'geosite:geolocation-!cn':
+      - 'https://dns.google/dns-query#Proxy'
+      - 'https://cloudflare-dns.com/dns-query#Proxy'
+
+proxies:
+
+# 锚点 - 节点订阅的参数 [每24小时更新一次订阅节点，每 60 秒一次健康检查]
+NodeParam: &NodeParam {type: http, interval: 86400, health-check: {enable: true, url: 'http://connectivitycheck.gstatic.com/generate_204', interval: 60}}
+
+# 锚点 - 节点订阅
+proxy-providers: 
+  我的节点:
+    url: 'https://api.xn--9kqv4zdq7a.com/s/87d6bc77e78dc9dacb754c37219c7913'
+    <<: *NodeParam
+    path: './proxy_provider/Providers.yaml'
+
+# 锚点 - 节点筛选组
+FilterHK: &FilterHK '^(?=.*((?i)🇭🇰|香港|(\b(HK|Hong)\b))).*$'
+FilterUS: &FilterUS '^(?=.*((?i)🇺🇸|美国|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|(\b(US|United States)\b))).*$'
+FilterJP: &FilterJP '^(?=.*((?i)🇯🇵|日本|川日|东京|大阪|泉日|埼玉|(\b(JP|Japan)\b))).*$'
+FilterKR: &FilterKR '^(?=.*((?i)🇰🇷|韩国|韓|首尔|(\b(KR|Korea)\b))).*$'
+FilterSG: &FilterSG '^(?=.*((?i)🇸🇬|新加坡|狮|(\b(SG|Singapore)\b))).*$'
+FilterTW: &FilterTW '^(?=.*((?i)🇹🇼|台湾|台灣|台北|新北|桃园|桃園|台中|台南|高雄|彰化|(\b(TW|Taiwan)\b))).*$'
+FilterALL: &FilterALL '^(?=.*((?i)🇭🇰|🇹🇼|🇺🇸|🇯🇵|🇰🇷|🇸🇬|🇬🇧|🇩🇪|🇫🇷|🇨🇦|🇦🇺|🇮🇳|🇷🇺|🇹🇷|🇦🇷|🇧🇷|🇳🇱|🇨🇭|🇸🇪|🇮🇹|🇪🇸|🇵🇹|🇵🇱|🇺🇦|🇹🇭|🇻🇳|🇲🇾|🇮🇩|🇵🇭|🇰🇭|🇲🇲|🇲🇳|🇳🇵|🇵🇰|🇧🇩|🇱🇰|🇰🇿|🇮🇱|🇦🇪|🇸🇦|🇶🇦|🇰🇼|🇪🇬|🇿🇦|🇳🇬|🇰🇪|🇲🇽|🇨🇱|🇨🇴|🇵🇪|🇳🇿|🇮🇪|🇮🇸|🇳🇴|🇩🇰|🇫🇮|🇦🇹|🇧🇪|🇨🇿|🇭🇺|🇷🇴|🇧🇬|🇬🇷|🇱🇹|🇱🇻|🇪🇪|🇨🇳|香港|台湾|台灣|美国|日本|韩国|韓國|新加坡|英国|英國|德国|德國|法国|法國|加拿大|澳大利亚|澳洲|印度|俄罗斯|俄羅斯|土耳其|阿根廷|巴西|荷兰|荷蘭|瑞士|瑞典|意大利|西班牙|葡萄牙|波兰|波蘭|乌克兰|烏克蘭|泰国|泰國|越南|马来西亚|馬來西亞|大马|印尼|印度尼西亚|菲律宾|菲律賓|柬埔寨|缅甸|緬甸|蒙古|尼泊尔|巴基斯坦|孟加拉|斯里兰卡|哈萨克斯坦|以色列|阿联酋|阿聯酋|迪拜|沙特|卡塔尔|卡塔爾|科威特|埃及|南非|尼日利亚|肯尼亚|墨西哥|智利|哥伦比亚|哥倫比亞|秘鲁|秘魯|新西兰|新西蘭|爱尔兰|愛爾蘭|冰岛|冰島|挪威|丹麦|丹麥|芬兰|芬蘭|奥地利|奧地利|比利时|比利時|捷克|匈牙利|罗马尼亚|羅馬尼亞|保加利亚|保加利亞|希腊|希臘|立陶宛|拉脱维亚|拉脫維亞|爱沙尼亚|愛沙尼亞|中国|中國|大陆|大陸|内地|伦敦|倫敦|法兰克福|巴黎|东京|東京|大阪|首尔|首爾|洛杉矶|洛杉磯|纽约|紐約|西雅图|西雅圖|芝加哥|硅谷|多伦多|多倫多|温哥华|溫哥華|悉尼|墨尔本|墨爾本|曼谷|吉隆坡|雅加达|雅加達|马尼拉|馬尼拉|河内|河內|胡志明|莫斯科|伊斯坦布尔|圣保罗|聖保羅|阿姆斯特丹|苏黎世|蘇黎世|斯德哥尔摩|米兰|米蘭|马德里|馬德里|奥克兰|奧克蘭|约翰内斯堡|約翰內斯堡|特拉维夫|(\b(HK|TW|US|JP|KR|SG|UK|GB|DE|FR|CA|AU|IN|RU|TR|AR|BR|NL|CH|SE|IT|ES|PT|PL|UA|TH|VN|MY|ID|PH|KH|MM|MN|NP|PK|BD|LK|KZ|IL|AE|SA|QA|KW|EG|ZA|NG|KE|MX|CL|CO|PE|NZ|IE|IS|NO|DK|FI|AT|BE|CZ|HU|RO|BG|GR|LT|LV|EE|CN)\b)|(\b(Hong Kong|United States|United Kingdom|Germany|France|Canada|Australia|India|Russia|Turkey|Argentina|Brazil|Netherlands|Switzerland|Sweden|Italy|Spain|Portugal|Poland|Ukraine|Thailand|Vietnam|Malaysia|Indonesia|Philippines|Cambodia|Myanmar|Mongolia|Nepal|Pakistan|Bangladesh|Sri Lanka|Kazakhstan|Israel|UAE|Saudi Arabia|Qatar|Kuwait|Egypt|South Africa|Nigeria|Kenya|Mexico|Chile|Colombia|Peru|New Zealand|Ireland|Iceland|Norway|Denmark|Finland|Austria|Belgium|Czech|Hungary|Romania|Bulgaria|Greece|Lithuania|Latvia|Estonia|China|Singapore|Japan|Korea|London|Frankfurt|Paris|Tokyo|Seoul|Toronto|Vancouver|Sydney|Melbourne|Bangkok|Jakarta|Manila|Hanoi|Moscow|Istanbul|Amsterdam|Zurich|Stockholm|Milan|Madrid|Auckland|Dubai)\b))).*$'
+
+# 锚点 - 故障转移参数 [每 60 秒一次惰性健康检查，时延超过 3 秒判定为失败，失败 2 次则自动触发健康检查]
+FallBack: &FallBack {type: fallback, interval: 60, lazy: true, url: 'http://cp.cloudflare.com/generate_204', disable-udp: false, timeout: 3000, max-failed-times: 2, hidden: false, include-all-providers: true}
+
+# 锚点 - 规则参数 [每天更新一次订阅规则，更新规则时使用Proxy策略]
+RuleSet: &RuleSet {type: http, behavior: classical, interval: 86400, format: yaml, proxy: Proxy}
+
+# 策略组
+proxy-groups: 
+  - {name: Proxy, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Proxy.png'}
+  - {name: Apple, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Apple_Arcade.png'}
+  - {name: AIGC, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/ChatGPT.png'}
+  - {name: Telegram, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Telegram.png'}
+  - {name: Netflix, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Netflix.png'}
+  - {name: Disney+, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Disney.png'}
+  - {name: YouTube, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/YouTube.png'}
+  - {name: Spotify, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Spotify.png'}
+  - {name: TikTok, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/TikTok.png'}
+  - {name: BiliBili, type: select, proxies: [DIRECT, 🇭🇰 香港节点,🇹🇼 台湾节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Bilibili.png'}
+  - {name: GlobalMedia, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/GlobalMedia.png'}
+  - {name: Microsoft, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Windows.png'}
+  - {name: Game, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Game.png'}
+
+  - {name: 🇭🇰 香港节点, <<: *FallBack, filter: *FilterHK, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/HK.png'}
+  - {name: 🇺🇸 美国节点, <<: *FallBack, filter: *FilterUS, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/US.png'}
+  - {name: 🇯🇵 日本节点, <<: *FallBack, filter: *FilterJP, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/JP.png'}
+  - {name: 🇰🇷 韩国节点, <<: *FallBack, filter: *FilterKR, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/KR.png'}
+  - {name: 🇸🇬 新加坡节点, <<: *FallBack, filter: *FilterSG, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/SG.png'}
+  - {name: 🇹🇼 台湾节点, <<: *FallBack, filter: *FilterTW, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/TW.png'}
+  - {name: 🌍 全部节点, <<: *FallBack, filter: *FilterALL, exclude-filter: '(?i)剩余|到期|过期|重置|官网|公告|客服|邀请', icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/GlobalMedia.png'}
+
+# 订阅规则
+rule-providers:
+
+  AIGC:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/GlobalAI.yaml'
+    path: './RuleSet/AIGC.yaml'
+
+  Apple:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Apple.yaml'
+    path: './RuleSet/Apple.yaml'
+
+  Microsoft:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Microsoft.yaml'
+    path: './RuleSet/Microsoft.yaml'
+
+  Telegram:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Telegram.yaml'
+    path: './RuleSet/Telegram.yaml'
+
+  Game:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Game.yaml'
+    path: './RuleSet/Game.yaml'
+
+  YouTube:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/YouTube.yaml'
+    path: './RuleSet/YouTube.yaml'
+
+  Netflix:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Netflix.yaml'
+    path: './RuleSet/Netflix.yaml'
+
+  Disney+:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Disney.yaml'
+    path: './RuleSet/Disney+.yaml'
+
+  Spotify:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Spotify.yaml'
+    path: './RuleSet/Spotify.yaml'
+
+  TikTok:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/TikTok.yaml'
+    path: './RuleSet/TikTok.yaml'
+
+  BiliBili:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/BiliBili.yaml'
+    path: './RuleSet/BiliBili.yaml'
+
+  ChinaMedia:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/ChinaMedia.yaml'
+    path: './RuleSet/ChinaMedia.yaml'
+
+  GlobalMedia:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/GlobalMedia.yaml'
+    path: './RuleSet/GlobalMedia.yaml'
+
+  Proxy:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/Proxy.yaml'
+    path: './RuleSet/Proxy.yaml'
+
+  China:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/China.yaml'
+    path: './RuleSet/China.yaml'
+
+  LAN:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Lan.yaml'
+    path: './RuleSet/LAN.yaml'
+
+  ChinaCIDR:
+    <<: *RuleSet
+    url: 'https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/ChinaCIDR.yaml'
+    path: './RuleSet/ChinaCIDR.yaml'
+
+# 分流规则指向
+rules:
+# > 局域网地址
+ - RULE-SET,LAN,DIRECT
+# > 智能助理
+ - RULE-SET,AIGC,AIGC
+# > 苹果服务
+ - RULE-SET,Apple,Apple
+# > 微软服务
+ - RULE-SET,Microsoft,Microsoft
+# > 社交平台
+ - RULE-SET,Telegram,Telegram
+# > 游戏平台
+ - RULE-SET,Game,Game
+# > 流媒体
+ - RULE-SET,YouTube,YouTube
+ - RULE-SET,Netflix,Netflix
+ - RULE-SET,Disney+,Disney+
+ - RULE-SET,Spotify,Spotify
+ - RULE-SET,TikTok,TikTok
+ - RULE-SET,BiliBili,BiliBili
+ - RULE-SET,ChinaMedia,DIRECT
+ - RULE-SET,GlobalMedia,GlobalMedia
+# > Proxy
+ - RULE-SET,Proxy,Proxy
+# > China
+ - RULE-SET,China,DIRECT
+# > ChinaCIDR
+ - RULE-SET,ChinaCIDR,DIRECT
+# > GEOIP
+ - GEOIP,CN,DIRECT
+# > 兜底规则
+ - MATCH,Proxy
