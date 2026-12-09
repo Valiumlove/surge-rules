@@ -5,7 +5,7 @@
 #!homepage=https://github.com/Valiumlove/surge-rules
 
 [Script]
-空降助手App = type=http-request, pattern=^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.app\.playerunite\.v1\.Player\/PlayViewUnite$, script-path=https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/bsb-app.js, requires-body=1, binary-body-mode=1, max-size=-1, engine=webview, timeout=10
+空降助手App = type=http-response, pattern=^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.app\.playerunite\.v1\.Player\/PlayViewUnite$, script-path=https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/bsb-app.js, requires-body=1, binary-body-mode=1, max-size=-1, engine=webview, timeout=10
 
 [MITM]
 hostname = %APPEND% grpc.biliapi.net, app.bilibili.com
