@@ -1,9 +1,9 @@
-// 小电视空降助手（App 版）· Surge 脚本
+// 小电视空降助手（App 版）· Surge 脚本 v2（http-response 型）
 // 在哔哩哔哩 App 内自动跳过视频内赞助广告等片段。
 // 片段数据：空降指挥部 BilibiliSponsorBlock 社区标注（bsb.prts.cc，镜像 bsb.mugendaimewtype.com）
-// 原理：拦截 PlayViewUnite 播放请求，重放拿到真实响应后，把社区标注的片段
-//       登记为番剧"片头"（clip_info / CLIP_TYPE_OP），并打开播放器原生的
-//       跳片头开关（SKIPOPED），由 App 播放器自己完成空降。
+// 原理：拦截 PlayViewUnite 的响应，把社区标注的片段登记为番剧"片头"
+//       （clip_info / CLIP_TYPE_OP），并打开播放器原生的跳片头开关
+//       （SKIPOPED），由 App 播放器自己完成空降。
 // 无标注 / 任何异常：$done({}) 原样放行，绝不影响正常播放。
 
 var BSB_HOSTS = ['https://bsb.prts.cc', 'https://bsb.mugendaimewtype.com'];
@@ -226,7 +226,7 @@ function queryBSB(idx, bv, cb) {
   if (idx >= BSB_HOSTS.length) { cb([]); return; }
   var api = BSB_HOSTS[idx] + '/api/skipSegments?videoID=' + bv +
     '&categories=' + encodeURIComponent(JSON.stringify(BSB_CATEGORIES));
-  $httpClient.get({ url: api, timeout: 5, headers: { 'User-Agent': 'Surge-BSB-App/1.0' } }, function (err, resp, data) {
+  $httpClient.get({ url: api, timeout: 5, headers: { 'User-Agent': 'Surge-BSB-App/2.0' } }, function (err, resp, data) {
     if (err || !resp || resp.status !== 200 || !data) { queryBSB(idx + 1, bv, cb); return; }
     var list;
     try { list = JSON.parse(data); } catch (e) { queryBSB(idx + 1, bv, cb); return; }
@@ -243,45 +243,36 @@ function queryBSB(idx, bv, cb) {
   });
 }
 
-/* ---------------- 主流程 ---------------- */
+/* ---------------- 主流程（http-response） ---------------- */
 
 (function () {
-  var url = $request.url, headers = $request.headers, body = $request.body;
+  var body = $response.body;
+  if (!body || !body.length) { $done({}); return; }
+  var pb;
+  try { pb = unframe(body); } catch (e) { console.log('[BSB] unframe 失败: ' + e); $done({}); return; }
+
+  // 从响应 play_arc（字段 6）里取 aid（子字段 2）
   var aid = 0;
   try {
-    var reqPb = unframe(body);
-    var reqFields = parseFields(reqPb);
-    for (var i = 0; i < reqFields.length; i++) {
-      if (reqFields[i].no === 1 && reqFields[i].wt === 2) {
-        var vf = parseFields(reqFields[i].bytes);
-        for (var j = 0; j < vf.length; j++) {
-          if (vf[j].no === 1 && vf[j].wt === 0) aid = vf[j].varint;
+    var fields = parseFields(pb);
+    for (var i = 0; i < fields.length; i++) {
+      if (fields[i].no === 6 && fields[i].wt === 2) {
+        var sub = parseFields(fields[i].bytes);
+        for (var j = 0; j < sub.length; j++) {
+          if (sub[j].no === 2 && sub[j].wt === 0) aid = sub[j].varint;
         }
       }
     }
-  } catch (e) { $done({}); return; }
-  if (!aid) { $done({}); return; }
+  } catch (e) { console.log('[BSB] 解析响应失败: ' + e); $done({}); return; }
+  if (!aid) { console.log('[BSB] 响应里没找到 aid，放行'); $done({}); return; }
   var bv = av2bv(aid);
 
-  var replay = null, segs = null, finished = false;
-  function maybeFinish() {
-    if (finished || !replay || !segs) return;
-    finished = true;
-    if (replay.error || !segs.length) { $done({}); return; }
+  fetchSegments(bv, function (segs) {
+    if (!segs || !segs.length) { console.log('[BSB] ' + bv + ' 无标注，放行'); $done({}); return; }
     try {
-      var respPb = unframe(replay.body);
-      var newPb = rewriteReply(respPb, segs);
-      var outHeaders = {};
-      for (var k in replay.headers) outHeaders[k] = replay.headers[k];
-      delete outHeaders['content-length']; delete outHeaders['Content-Length'];
-      delete outHeaders['content-encoding']; delete outHeaders['Content-Encoding'];
-      $done({ response: { headers: outHeaders, body: frame(newPb) } });
-    } catch (e) { $done({}); }
-  }
-
-  $httpClient.post({ url: url, headers: headers, body: body, timeout: 8 }, function (err, resp, data) {
-    replay = err ? { error: true } : { headers: resp.headers || {}, body: data };
-    maybeFinish();
+      var newPb = rewriteReply(pb, segs);
+      console.log('[BSB] ' + bv + ' 注入 ' + segs.length + ' 段: ' + JSON.stringify(segs));
+      $done({ body: frame(newPb) });
+    } catch (e) { console.log('[BSB] 改写失败: ' + e); $done({}); }
   });
-  fetchSegments(bv, function (s) { segs = s || []; maybeFinish(); });
 })();
