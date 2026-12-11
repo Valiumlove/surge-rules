@@ -232,7 +232,7 @@ rule-providers:
 
   Proxy:
     <<: *RuleSet
-    url: 'https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/Proxy.yaml'
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/Global.yaml'
     path: './RuleSet/Proxy.yaml'
 
   China:
@@ -247,7 +247,7 @@ rule-providers:
 
   ChinaCIDR:
     <<: *RuleSet
-    url: 'https://raw.githubusercontent.com/Rabbit-Spec/Clash/Master/Rules/ChinaCIDR.yaml'
+    url: 'https://raw.githubusercontent.com/Valiumlove/MultiClientProxyCore/release/rules/Mihomo/ChinaIPs.yaml'
     path: './RuleSet/ChinaCIDR.yaml'
 
 # 分流规则指向
