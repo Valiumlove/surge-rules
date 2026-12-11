@@ -140,19 +140,19 @@ RuleSet: &RuleSet {type: http, behavior: classical, interval: 86400, format: yam
 
 # 策略组
 proxy-groups: 
-  - {name: Proxy, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Proxy.png'}
-  - {name: Apple, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Apple_Arcade.png'}
-  - {name: AIGC, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/ChatGPT.png'}
-  - {name: Telegram, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Telegram.png'}
-  - {name: Netflix, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Netflix.png'}
-  - {name: Disney+, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Disney.png'}
-  - {name: YouTube, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/YouTube.png'}
-  - {name: Spotify, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Spotify.png'}
-  - {name: TikTok, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/TikTok.png'}
-  - {name: BiliBili, type: select, proxies: [DIRECT, 🇭🇰 香港节点,🇹🇼 台湾节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Bilibili.png'}
-  - {name: GlobalMedia, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/GlobalMedia.png'}
-  - {name: Microsoft, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Windows.png'}
-  - {name: Game, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Game.png'}
+  - {name: Proxy, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Proxy.png'}
+  - {name: Apple, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Apple.png'}
+  - {name: AIGC, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/ginibond-forward/Openai.png'}
+  - {name: Telegram, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Telegram.png'}
+  - {name: Netflix, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Netflix.png'}
+  - {name: Disney+, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Disney%2B.png'}
+  - {name: YouTube, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/YouTube.png'}
+  - {name: Spotify, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Spotify.png'}
+  - {name: TikTok, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/TikTok.png'}
+  - {name: BiliBili, type: select, proxies: [DIRECT, 🇭🇰 香港节点,🇹🇼 台湾节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/bilibili.png'}
+  - {name: GlobalMedia, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Media.png'}
+  - {name: Microsoft, type: select, proxies: [DIRECT, 🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Microsoft.png'}
+  - {name: Game, type: select, proxies: [🇭🇰 香港节点, 🇺🇸 美国节点, 🇯🇵 日本节点, 🇰🇷 韩国节点, 🇸🇬 新加坡节点,🇹🇼 台湾节点, 🌍 全部节点], icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Game.png'}
 
   - {name: 🇭🇰 香港节点, <<: *FallBack, filter: *FilterHK, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/HK.png'}
   - {name: 🇺🇸 美国节点, <<: *FallBack, filter: *FilterUS, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/US.png'}
@@ -160,7 +160,7 @@ proxy-groups:
   - {name: 🇰🇷 韩国节点, <<: *FallBack, filter: *FilterKR, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/KR.png'}
   - {name: 🇸🇬 新加坡节点, <<: *FallBack, filter: *FilterSG, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/SG.png'}
   - {name: 🇹🇼 台湾节点, <<: *FallBack, filter: *FilterTW, icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/orz3-face/TW.png'}
-  - {name: 🌍 全部节点, <<: *FallBack, filter: *FilterALL, exclude-filter: '(?i)剩余|到期|过期|重置|官网|公告|客服|邀请', icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/GlobalMedia.png'}
+  - {name: 🌍 全部节点, <<: *FallBack, filter: *FilterALL, exclude-filter: '(?i)剩余|到期|过期|重置|官网|公告|客服|邀请', icon: 'https://raw.githubusercontent.com/Valiumlove/lanxu-icons/main/icons/qure-color/Media.png'}
 
 # 订阅规则
 rule-providers:
