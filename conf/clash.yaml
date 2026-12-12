@@ -21,7 +21,7 @@ ipv6: false
 udp: true
 
 external-controller: 0.0.0.0:9090
-secret: 'RdehGDe61QH5m-M7'
+secret: '自己密码'
 # external-ui: ui
 # external-ui-url: 'https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip'
 
