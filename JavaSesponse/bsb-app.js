@@ -1,12 +1,24 @@
-// 小电视空降助手（App 版）· Surge 脚本 v2（http-response 型）
+// 小电视空降助手（App 版）· Surge 脚本 v3（http-response 型）
 // 在哔哩哔哩 App 内自动跳过视频内赞助广告等片段。
-// 片段数据：空降指挥部 BilibiliSponsorBlock 社区标注（bsb.prts.cc，镜像 bsb.mugendaimewtype.com）
-// 原理：拦截 PlayViewUnite 的响应，把社区标注的片段登记为番剧"片头"
+// 片段数据（按优先级）：
+//   1. 空降指挥部 BilibiliSponsorBlock 社区标注（主站 bsb.prts.cc / bsb.mugendaimewtype.com，
+//      故障时自动切社区镜像，节点选自 BilibiliSponsorBlock/server_list 目录，2026-12-15 核对）
+//   2. 弹幕指路兜底：无社区标注时，读公开弹幕里观众发的「空降 5:30」类指路弹幕，
+//      多人指向同一落点（或有「空降成功」/恰饭反应弹幕佐证）才拼成广告段，宁漏跳不乱跳。
+// 原理：拦截 PlayViewUnite 的响应，把片段登记为番剧"片头"
 //       （clip_info / CLIP_TYPE_OP），并打开播放器原生的跳片头开关
 //       （SKIPOPED），由 App 播放器自己完成空降。
-// 无标注 / 任何异常：$done({}) 原样放行，绝不影响正常播放。
+// 无标注 / 无可信指路 / 任何异常：$done({}) 原样放行，绝不影响正常播放。
 
-var BSB_HOSTS = ['https://bsb.prts.cc', 'https://bsb.mugendaimewtype.com'];
+// 前两个是官方主站，后面是社区镜像（双栈、同步官方数据）。只在网络错误/5xx 时依次切换，
+// 最多试 4 个节点、每个 2 秒，模块 timeout=10 内必然返回；404=无标注，直接放行不切换。
+var BSB_HOSTS = [
+  'https://bsb.prts.cc',
+  'https://bsb.mugendaimewtype.com',
+  'https://bsb.958008.xyz',
+  'https://bsb.9612306.xyz'
+];
+var BSB_MAX_ATTEMPTS = 4;
 var BSB_CATEGORIES = ['sponsor', 'selfpromo', 'intro', 'outro', 'preview'];
 var CACHE_TTL = 6 * 3600 * 1000;      // 有片段的缓存 6 小时
 var EMPTY_TTL = 30 * 60 * 1000;       // 无片段的缓存 30 分钟
@@ -207,26 +219,43 @@ function rewriteReply(pbBytes, segments) {
 
 /* ---------------- 空降指挥部数据 ---------------- */
 
-function fetchSegments(bv, cb) {
-  var key = 'bsb-app:' + bv;
+function fetchSegments(bv, cid, duration, startedAt, cb) {
+  var key = 'bsb-app:v3:' + bv;
   try {
     var cached = $persistentStore.read(key);
     if (cached) {
       var obj = JSON.parse(cached);
-      if (Date.now() - obj.t < (obj.segs.length ? CACHE_TTL : EMPTY_TTL)) { cb(obj.segs); return; }
+      if (Date.now() - obj.t < (obj.segs.length ? CACHE_TTL : EMPTY_TTL)) {
+        cb(obj.segs, obj.src || 'cache'); return;
+      }
     }
   } catch (e) {}
   queryBSB(0, bv, function (segs) {
-    try { $persistentStore.write(JSON.stringify({ t: Date.now(), segs: segs }), key); } catch (e) {}
-    cb(segs);
+    if (segs.length) {
+      try { $persistentStore.write(JSON.stringify({ t: Date.now(), segs: segs, src: 'bsb' }), key); } catch (e) {}
+      cb(segs, 'bsb'); return;
+    }
+    // 无社区标注 -> 弹幕指路兜底。模块 timeout=10s，留足余量：已耗时过久就不再拉弹幕。
+    if (!cid || Date.now() - startedAt > 6000) {
+      try { $persistentStore.write(JSON.stringify({ t: Date.now(), segs: [], src: 'none' }), key); } catch (e) {}
+      cb([], 'none'); return;
+    }
+    fetchDanmakuSegments(cid, duration, function (dmSegs) {
+      try {
+        $persistentStore.write(JSON.stringify(
+          { t: Date.now(), segs: dmSegs, src: dmSegs.length ? 'danmaku' : 'none' }), key);
+      } catch (e) {}
+      cb(dmSegs, dmSegs.length ? 'danmaku' : 'none');
+    });
   });
 }
 
 function queryBSB(idx, bv, cb) {
-  if (idx >= BSB_HOSTS.length) { cb([]); return; }
+  if (idx >= BSB_HOSTS.length || idx >= BSB_MAX_ATTEMPTS) { cb([]); return; }
   var api = BSB_HOSTS[idx] + '/api/skipSegments?videoID=' + bv +
     '&categories=' + encodeURIComponent(JSON.stringify(BSB_CATEGORIES));
-  $httpClient.get({ url: api, timeout: 5, headers: { 'User-Agent': 'Surge-BSB-App/2.0' } }, function (err, resp, data) {
+  $httpClient.get({ url: api, timeout: 2, headers: { 'User-Agent': 'Surge-BSB-App/3.0' } }, function (err, resp, data) {
+    if (!err && resp && resp.status === 404) { cb([]); return; }  // 无标注，不用再问别的节点
     if (err || !resp || resp.status !== 200 || !data) { queryBSB(idx + 1, bv, cb); return; }
     var list;
     try { list = JSON.parse(data); } catch (e) { queryBSB(idx + 1, bv, cb); return; }
@@ -243,23 +272,190 @@ function queryBSB(idx, bv, cb) {
   });
 }
 
+/* ---------------- 弹幕指路兜底 ----------------
+ * 观众在广告开始附近发的「空降 5:30」= 从我这条弹幕的位置跳到 5:30。
+ * 单条指路不算数（会有人乱喊）：要么 >=2 个不同观众指向同一落点（±8 秒内），
+ * 要么 1 条指路 + 落点附近 >=2 条「空降成功」，要么 1 条指路 + 起点附近
+ * >=2 条恰饭反应弹幕。段长限 15 秒~6 分钟，落点不能越过视频结尾。
+ */
+
+var DM_MIN_LEN = 15;      // 广告段最短秒数
+var DM_MAX_LEN = 360;     // 广告段最长秒数
+var DM_CLUSTER_TOL = 8;   // 多人指路落点容差（秒）
+
+function dmNormalize(s) {
+  return s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+          .replace(/：/g, ':').replace(/\s+/g, '');
+}
+
+var CN_NUM = { '零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+function cnToInt(s) {
+  if (/^\d+$/.test(s)) return parseInt(s, 10);
+  var ten = s.indexOf('十');
+  if (ten < 0) return (s.length === 1 && CN_NUM[s] !== undefined) ? CN_NUM[s] : -1;
+  var hi = ten === 0 ? 1 : CN_NUM[s.charAt(0)];
+  var lo = ten === s.length - 1 ? 0 : CN_NUM[s.charAt(ten + 1)];
+  if (hi === undefined || lo === undefined) return -1;
+  return hi * 10 + lo;
+}
+
+// 从一条弹幕文本里解析指路落点（秒）；不是指路弹幕返回 -1。t = 弹幕自身出现时间。
+function dmHintTarget(text, t) {
+  var s = dmNormalize(text);
+  var m;
+  // 向右13下 / 右键13下：网页播放器方向键一次快进 5 秒
+  m = s.match(/(?:向右|右键|→)(\d{1,2})下/);
+  if (m) return t + parseInt(m[1], 10) * 5;
+  // 705工程 / 0705工程：编码写法，7 分 05 秒（本身就是指路黑话，不再要求空降字样）
+  m = s.match(/(?:^|[^\d])(\d{3,4})工程/);
+  if (m) {
+    var digits = m[1];
+    var sec = parseInt(digits.slice(-2), 10);
+    if (sec < 60) return parseInt(digits.slice(0, -2), 10) * 60 + sec;
+    return -1;
+  }
+  // 其余写法必须带明确的跳过意图，避免把普通报时/高能弹幕当指路
+  if (!/(空降|跳过广告|广告结束|正片开始|直接跳|跳到|快进到|进度条君)/.test(s)) return -1;
+  if (/(空降成功|成功空降|空降完毕|感谢空降)/.test(s)) return -1;  // 到达确认，不是落点
+  // 1:05:30 或 5:30
+  m = s.match(/(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)/);
+  if (m) return (m[1] ? parseInt(m[1], 10) * 3600 : 0) + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+  // 5分30秒 / 五分三十秒 / 5分半
+  m = s.match(/([\d零一二两三四五六七八九十]{1,3})分(?:([\d零一二两三四五六七八九十]{1,3})秒|半)/);
+  if (m) {
+    var min = cnToInt(m[1]);
+    var sec2 = m[2] !== undefined ? cnToInt(m[2]) : 30;
+    if (min >= 0 && sec2 >= 0 && sec2 < 60) return min * 60 + sec2;
+    return -1;
+  }
+  // 空降0530 / 空降530
+  m = s.match(/空降(?:到)?(\d{3,4})(?!\d)/);
+  if (m) {
+    var d2 = m[1], s3 = parseInt(d2.slice(-2), 10);
+    if (s3 < 60) return parseInt(d2.slice(0, -2), 10) * 60 + s3;
+  }
+  return -1;
+}
+
+function dmIsArrival(text) {
+  return /(空降成功|成功空降|空降完毕|感谢空降指挥部|空降指挥部牛)/.test(dmNormalize(text));
+}
+function dmIsAdReaction(text) {
+  return /(恰饭|广告来了|开始打广告|又打广告|卖货|带货|开始卖|广告时间|恰起来)/.test(dmNormalize(text));
+}
+
+// danmaku: [{t, text, uid}] -> 可信广告段 [[start, end], ...]
+function dmSegments(danmaku, duration) {
+  var hints = [], arrivals = [], reactions = [], i, d;
+  for (i = 0; i < danmaku.length; i++) {
+    d = danmaku[i];
+    var target = dmHintTarget(d.text, d.t);
+    if (target > 0) {
+      var len = target - d.t;
+      if (len >= DM_MIN_LEN && len <= DM_MAX_LEN && (!duration || target < duration - 3)) {
+        hints.push({ start: d.t, target: target, uid: d.uid });
+        continue;
+      }
+    }
+    if (dmIsArrival(d.text)) arrivals.push(d);
+    else if (dmIsAdReaction(d.text)) reactions.push(d);
+  }
+  // 按落点聚类
+  hints.sort(function (a, b) { return a.target - b.target; });
+  var clusters = [];
+  for (i = 0; i < hints.length; i++) {
+    var c = clusters[clusters.length - 1];
+    if (c && hints[i].target - c.targets[c.targets.length - 1] <= DM_CLUSTER_TOL) {
+      c.hints.push(hints[i]); c.targets.push(hints[i].target);
+    } else {
+      clusters.push({ hints: [hints[i]], targets: [hints[i].target] });
+    }
+  }
+  var segs = [];
+  for (i = 0; i < clusters.length; i++) {
+    var cl = clusters[i];
+    var sorted = cl.targets.slice().sort(function (a, b) { return a - b; });
+    var end = sorted[Math.floor(sorted.length / 2)];           // 落点取中位数
+    var start = Math.min.apply(null, cl.hints.map(function (h) { return h.start; })) - 2;
+    if (start < 0) start = 0;
+    var uids = {};
+    cl.hints.forEach(function (h) { uids[h.uid] = 1; });
+    var distinct = Object.keys(uids).length;
+    var arrivalUids = {}, reactionUids = {}, j;
+    for (j = 0; j < arrivals.length; j++) {
+      if (arrivals[j].t >= end - 3 && arrivals[j].t <= end + 12) arrivalUids[arrivals[j].uid] = 1;
+    }
+    for (j = 0; j < reactions.length; j++) {
+      if (reactions[j].t >= start - 8 && reactions[j].t <= start + 25) reactionUids[reactions[j].uid] = 1;
+    }
+    var trusted = distinct >= 2 ||
+      Object.keys(arrivalUids).length >= 2 ||
+      Object.keys(reactionUids).length >= 2;
+    if (trusted && end - start >= DM_MIN_LEN) segs.push([start, end]);
+  }
+  // 合并重叠段，最多 4 段
+  segs.sort(function (a, b) { return a[0] - b[0]; });
+  var merged = [];
+  for (i = 0; i < segs.length && merged.length < 4; i++) {
+    var last = merged[merged.length - 1];
+    if (last && segs[i][0] <= last[1] + 5) last[1] = Math.max(last[1], segs[i][1]);
+    else merged.push([segs[i][0], segs[i][1]]);
+  }
+  return merged;
+}
+
+function parseDanmakuXml(xml) {
+  var out = [];
+  var re = /<d p="([\d.]+),[^"]*,[^"]*,[^"]*,[^"]*,[^"]*,([^",]+),[^"]*">([^<]*)<\/d>/g;
+  var m;
+  while ((m = re.exec(xml)) !== null) {
+    out.push({
+      t: parseFloat(m[1]),
+      uid: m[2],
+      text: m[3].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    });
+    if (out.length >= 20000) break;
+  }
+  return out;
+}
+
+function fetchDanmakuSegments(cid, duration, cb) {
+  var url = 'https://comment.bilibili.com/' + cid + '.xml';
+  $httpClient.get({
+    url: url, timeout: 3,
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+      'Referer': 'https://www.bilibili.com/'
+    }
+  }, function (err, resp, data) {
+    if (err || !resp || resp.status !== 200 || !data || data.length > 12 * 1024 * 1024) { cb([]); return; }
+    try { cb(dmSegments(parseDanmakuXml(data), duration)); }
+    catch (e) { console.log('[BSB] 弹幕解析失败: ' + e); cb([]); }
+  });
+}
+
 /* ---------------- 主流程（http-response） ---------------- */
 
 (function () {
+  var startedAt = Date.now();
   var body = $response.body;
   if (!body || !body.length) { $done({}); return; }
   var pb;
   try { pb = unframe(body); } catch (e) { console.log('[BSB] unframe 失败: ' + e); $done({}); return; }
 
-  // 从响应 play_arc（字段 6）里取 aid（子字段 2）
-  var aid = 0;
+  // 从响应 play_arc（字段 6）里取 aid（子字段 2）、cid（子字段 3）、时长秒（子字段 8）
+  var aid = 0, cid = 0, duration = 0;
   try {
     var fields = parseFields(pb);
     for (var i = 0; i < fields.length; i++) {
       if (fields[i].no === 6 && fields[i].wt === 2) {
         var sub = parseFields(fields[i].bytes);
         for (var j = 0; j < sub.length; j++) {
-          if (sub[j].no === 2 && sub[j].wt === 0) aid = sub[j].varint;
+          if (sub[j].wt !== 0) continue;
+          if (sub[j].no === 2) aid = sub[j].varint;
+          else if (sub[j].no === 3) cid = sub[j].varint;
+          else if (sub[j].no === 8) duration = sub[j].varint;
         }
       }
     }
@@ -267,11 +463,11 @@ function queryBSB(idx, bv, cb) {
   if (!aid) { console.log('[BSB] 响应里没找到 aid，放行'); $done({}); return; }
   var bv = av2bv(aid);
 
-  fetchSegments(bv, function (segs) {
-    if (!segs || !segs.length) { console.log('[BSB] ' + bv + ' 无标注，放行'); $done({}); return; }
+  fetchSegments(bv, cid, duration, startedAt, function (segs, src) {
+    if (!segs || !segs.length) { console.log('[BSB] ' + bv + ' 无标注无指路，放行'); $done({}); return; }
     try {
       var newPb = rewriteReply(pb, segs);
-      console.log('[BSB] ' + bv + ' 注入 ' + segs.length + ' 段: ' + JSON.stringify(segs));
+      console.log('[BSB] ' + bv + ' 注入 ' + segs.length + ' 段（来源 ' + src + '）: ' + JSON.stringify(segs));
       $done({ body: frame(newPb) });
     } catch (e) { console.log('[BSB] 改写失败: ' + e); $done({}); }
   });
