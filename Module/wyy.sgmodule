@@ -39,6 +39,8 @@
 净化设置 = type=http-request,pattern=^https?:\/\/music\.163\.com\/wyy-settings,requires-body=0,timeout=20,script-path=https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/wyyad.js
 
 [Rule]
+URL-REGEX,^https?://interface\d?\.music\.163\.com/eapi/ad/loading/,REJECT-NO-DROP
+URL-REGEX,^https?://interface\d?\.music\.163\.com/eapi/ad/get,REJECT-NO-DROP
 DOMAIN,iadmusicmat.music.126.net,REJECT-NO-DROP
 DOMAIN,iadmat.nosdn.127.net,REJECT-NO-DROP
 DOMAIN,iadmatapk.nosdn.127.net,REJECT-NO-DROP
