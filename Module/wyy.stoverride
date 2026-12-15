@@ -106,5 +106,5 @@ http:
 
 script-providers:
   网易云音乐去广告:
-    url: https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/NeteasemusicAd/wyyad.js
+    url: https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/wyyad.js
     interval: 86400

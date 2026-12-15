@@ -138,5 +138,5 @@ http:
 
 script-providers:
   芒果TV去广告:
-    url: https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/MgtvAd/mgtvad.js
+    url: https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/mgtvad.js
     interval: 86400
