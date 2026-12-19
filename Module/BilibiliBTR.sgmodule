@@ -1,0 +1,10 @@
+#!name=Bilibili BTR 多线程加速
+#!desc=BTR 多线程分片下载（Surge 版）。仅视频分片，不含去广告/空降，与空降助手模块可共存。失败自动直通原请求。
+#!category=Enhancement
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Bilibili.png
+
+[Script]
+bilibili.btr = type=http-request, pattern=^https?:\/\/[^\/]+\.bilivideo\.com\/upgcxcode\/, script-path=https://raw.githubusercontent.com/Valiumlove/surge-rules/Hermit/JavaSesponse/bili-btr-surge.js, timeout=25, requires-body=false
+
+[MITM]
+hostname = %APPEND% *.bilivideo.com
