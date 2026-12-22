@@ -74,15 +74,27 @@ try {
   const ua = hdr(headers, "user-agent").trim();
   if (ua && !isApi && /iPhone|iPad|Android/i.test(ua) && ua !== st.ua) { st.ua = ua; dirty = true; }
   const referer = hdr(headers, "referer").trim();
+  const oldLight = st.lightEncrypt || "", oldBs = st.bsPageUrl || "";
+  // 点亮入口参数也可能在 API 请求体里 (special-sale-coupon/index 等)
+  let bodyEnc = "", bodyAf = "";
+  try {
+    const rawBody = typeof req.body === "string" ? req.body : "";
+    if (rawBody && /encrypt_access_from/.test(rawBody)) {
+      const bj = JSON.parse(rawBody);
+      bodyEnc = bj.encrypt_access_from || ""; bodyAf = bj.access_from || "";
+    }
+  } catch (e) {}
+  if (bodyEnc && bodyEnc !== st.lightEncrypt) { st.lightEncrypt = bodyEnc; dirty = true; }
+  if (bodyAf && /special-sale-coupon|light-up/.test(url) && bodyAf !== st.lightAccessFrom) { st.lightAccessFrom = bodyAf; dirty = true; }
   if (referer && /xbrand_points_landing|tandy_vase/i.test(referer) && referer !== st.pageUrl) {
     st.pageUrl = referer; dirty = true;
   }
   const uq = parseQuery(url), rq = parseQuery(referer);
   if (uq.access_from && uq.access_from !== st.accessFrom) { st.accessFrom = uq.access_from; dirty = true; }
-  if (!isApi && /m\.pinduoduo\.net/i.test(url) && /brand_activity_subsidy\.html/i.test(url) &&
-      /[?&]home_rec_goods=/i.test(url) && url !== st.bsPageUrl) { st.bsPageUrl = url; dirty = true; }
-  const lightUrl = /(?:[?&]__rp_name=xbrand_special_sale(?:&|$)|xbrand_special_sale\.html)/i.test(url);
-  const lightRef = /(?:[?&]__rp_name=xbrand_special_sale(?:&|$)|xbrand_special_sale\.html)/i.test(referer);
+  if (!isApi && /brand_activity_subsidy\.html/i.test(url) && url !== st.bsPageUrl) { st.bsPageUrl = url; dirty = true; }
+  if (!isApi && /brand_activity_subsidy\.html/i.test(referer) && referer !== st.bsPageUrl) { st.bsPageUrl = referer; dirty = true; }
+  const lightUrl = /(?:[?&]__rp_name=xbrand_special_sale(?:&|$)|xbrand_special_sale\.html|special-sale-coupon|light-up)/i.test(url) || !!uq.encrypt_access_from;
+  const lightRef = /(?:[?&]__rp_name=xbrand_special_sale(?:&|$)|xbrand_special_sale\.html|special-sale-coupon|light-up)/i.test(referer) || !!rq.encrypt_access_from;
   if (lightUrl || lightRef) {
     const enc = (lightUrl && uq.encrypt_access_from) || (lightRef && rq.encrypt_access_from) || "";
     if (enc && enc !== st.lightEncrypt) { st.lightEncrypt = enc; dirty = true; }
@@ -97,6 +109,14 @@ try {
     if (st.token && st.token !== oldToken) {
       $notification.post("拼多多打卡", oldToken ? "CK 已更新" : "CK 获取成功",
         "登录凭证已保存到 Surge 本地 (pdd_qx_state_v1)");
+    }
+    if (st.lightEncrypt && st.lightEncrypt !== oldLight) {
+      // encrypt_access_from 只是活动入口参数, 不是登录凭证, 可截图发给助手填入实例
+      $notification.post("拼多多消费券点亮", "点亮参数已捕获",
+        "encrypt_access_from=" + st.lightEncrypt + (st.lightAccessFrom ? "\naccess_from=" + st.lightAccessFrom : ""));
+    } else if (st.bsPageUrl && st.bsPageUrl !== oldBs && !st.lightEncrypt) {
+      $notification.post("拼多多消费券点亮", "百亿补贴页已捕获",
+        "bsPageUrl=" + st.bsPageUrl);
     }
   }
 } catch (e) {
