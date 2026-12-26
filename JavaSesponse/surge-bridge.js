@@ -156,8 +156,46 @@ function httpRequest(method, url, headers, body, timeout, policy) {
   });
 }
 
+var LOCAL_VARIANTS = [
+  { base: "http://127.0.0.1:6171", policy: null },
+  { base: "http://127.0.0.1:6171", policy: "DIRECT" },
+  { base: "http://localhost:6171", policy: null },
+  { base: "http://localhost:6171", policy: "DIRECT" }
+];
+var localVariantIdx = null;
+try {
+  var savedVariant = $persistentStore.read("surge_bridge_local_variant");
+  if (savedVariant !== null && savedVariant !== undefined && savedVariant !== "") localVariantIdx = parseInt(savedVariant, 10);
+} catch (e) {}
+var localDiag = [];
+
+function localRequest(method, path, apiKey, body, timeout) {
+  var order = [];
+  if (localVariantIdx !== null && LOCAL_VARIANTS[localVariantIdx]) order.push(localVariantIdx);
+  LOCAL_VARIANTS.forEach(function (_, i) { if (order.indexOf(i) < 0) order.push(i); });
+  function attempt(n) {
+    if (n >= order.length) return Promise.resolve({ ok: false, error: "all local variants failed: " + localDiag.join("; ") });
+    var idx = order[n];
+    var v = LOCAL_VARIANTS[idx];
+    return httpRequest(method, v.base + path,
+      { "X-Key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
+      body, timeout || LOCAL_TIMEOUT, v.policy).then(function (r) {
+        if (r.error) {
+          localDiag.push(idx + ":" + String(r.error).slice(0, 60));
+          return attempt(n + 1);
+        }
+        if (localVariantIdx !== idx) {
+          localVariantIdx = idx;
+          try { $persistentStore.write(String(idx), "surge_bridge_local_variant"); } catch (e) {}
+        }
+        return r;
+      });
+  }
+  return attempt(0);
+}
+
 function localGet(path, apiKey) {
-  return httpRequest("GET", LOCAL_BASE + path, { "X-Key": apiKey, "Accept": "application/json" }, null, LOCAL_TIMEOUT, "DIRECT")
+  return localRequest("GET", path, apiKey, null, LOCAL_TIMEOUT)
     .then(function (r) { return r.ok && r.json !== null ? r.json : null; })
     .catch(function () { return null; });
 }
@@ -200,7 +238,8 @@ function collectStatus(apiKey) {
       policyGroups: got.policies ? { count: countOf(got.policies["policy-groups"] || got.policies.policyGroups || got.policies.groups) } : null,
       externalResources: summarizeExternalResources(got.external),
       events: summarizeEvents(got.events),
-      failed: failed
+      failed: failed,
+      diag: localDiag.slice(-8)
     };
   }).catch(function () {
     return { collectedAt: Math.floor(Date.now() / 1000), outboundMode: null, features: { scripting: null, rewrite: null, mitm: null, capture: null }, traffic: null, rules: null, modules: null, policyGroups: null, externalResources: null, events: null, failed: ["collect"] };
@@ -230,17 +269,13 @@ function executeCommand(cmd, apiKey) {
   var payload = cmd.payload || {};
   var req;
   if (cmd.kind === "mcp") {
-    req = httpRequest("POST", LOCAL_BASE + "/v1/mcp",
-      { "X-Key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
-      JSON.stringify(payload), COMMAND_TIMEOUT, "DIRECT");
+    req = localRequest("POST", "/v1/mcp", apiKey, JSON.stringify(payload), COMMAND_TIMEOUT);
   } else if (cmd.kind === "api") {
     var method = String(payload.method || "GET").toUpperCase();
     var path = String(payload.path || "");
     if (path.charAt(0) !== "/") path = "/" + path;
     var body = payload.body !== undefined && payload.body !== null ? JSON.stringify(payload.body) : null;
-    req = httpRequest(method === "POST" ? "POST" : "GET", LOCAL_BASE + path,
-      { "X-Key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
-      body, COMMAND_TIMEOUT, "DIRECT");
+    req = localRequest(method === "POST" ? "POST" : "GET", path, apiKey, body, COMMAND_TIMEOUT);
   } else {
     return Promise.resolve({ id: cmd.id, ok: false, error: "unknown kind: " + String(cmd.kind) });
   }
