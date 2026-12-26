@@ -156,42 +156,33 @@ function httpRequest(method, url, headers, body, timeout, policy) {
   });
 }
 
-var LOCAL_VARIANTS = [
-  { base: "http://127.0.0.1:6171", policy: null },
-  { base: "http://127.0.0.1:6171", policy: "DIRECT" },
-  { base: "http://localhost:6171", policy: null },
-  { base: "http://localhost:6171", policy: "DIRECT" }
-];
-var localVariantIdx = null;
-try {
-  var savedVariant = $persistentStore.read("surge_bridge_local_variant");
-  if (savedVariant !== null && savedVariant !== undefined && savedVariant !== "") localVariantIdx = parseInt(savedVariant, 10);
-} catch (e) {}
 var localDiag = [];
 
 function localRequest(method, path, apiKey, body, timeout) {
-  var order = [];
-  if (localVariantIdx !== null && LOCAL_VARIANTS[localVariantIdx]) order.push(localVariantIdx);
-  LOCAL_VARIANTS.forEach(function (_, i) { if (order.indexOf(i) < 0) order.push(i); });
-  function attempt(n) {
-    if (n >= order.length) return Promise.resolve({ ok: false, error: "all local variants failed: " + localDiag.join("; ") });
-    var idx = order[n];
-    var v = LOCAL_VARIANTS[idx];
-    return httpRequest(method, v.base + path,
-      { "X-Key": apiKey, "Content-Type": "application/json", "Accept": "application/json" },
-      body, timeout || LOCAL_TIMEOUT, v.policy).then(function (r) {
-        if (r.error) {
-          localDiag.push(idx + ":" + String(r.error).slice(0, 60));
-          return attempt(n + 1);
+  return new Promise(function (resolve) {
+    var settled = false;
+    function finish(v) { if (!settled) { settled = true; resolve(v); } }
+    var timer = setTimeout(function () {
+      localDiag.push(path + ":timeout");
+      finish({ ok: false, error: "httpAPI timeout" });
+    }, (timeout || LOCAL_TIMEOUT) * 1000);
+    try {
+      var bodyObj = {};
+      if (body) { try { bodyObj = JSON.parse(body); } catch (e) { bodyObj = {}; } }
+      $httpAPI(method, path, bodyObj, function (result) {
+        clearTimeout(timer);
+        if (result === null || result === undefined) {
+          localDiag.push(path + ":empty");
+          return finish({ ok: false, error: "httpAPI empty result" });
         }
-        if (localVariantIdx !== idx) {
-          localVariantIdx = idx;
-          try { $persistentStore.write(String(idx), "surge_bridge_local_variant"); } catch (e) {}
-        }
-        return r;
+        finish({ ok: true, status: 200, json: result, text: null });
       });
-  }
-  return attempt(0);
+    } catch (e) {
+      clearTimeout(timer);
+      localDiag.push(path + ":" + String(e && e.message || e).slice(0, 60));
+      finish({ ok: false, error: String(e && e.message || e).slice(0, 300) });
+    }
+  });
 }
 
 function localGet(path, apiKey) {
